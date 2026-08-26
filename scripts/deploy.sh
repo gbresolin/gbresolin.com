@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Déploiement de gbresolin.com vers o2switch.
+# Déploiement de gbresolin.com vers o2switch, par rsync sur SSH.
 #
 #   npm run deploy            → préproduction
 #   npm run deploy:prod       → production (avec confirmation)
@@ -8,6 +8,12 @@
 #
 # La configuration vit dans .env.deploy, jamais versionné.
 # Voir .env.deploy.example pour le modèle.
+#
+# La production passe normalement par GitHub Actions : pousser sur `main`
+# suffit, et le workflow n'a pas besoin qu'une IP soit en liste blanche. Ce
+# script reste pour deux usages : la préproduction, qu'il est le seul à savoir
+# marquer en noindex, et le secours quand GitHub est indisponible. Il exige
+# alors une machine dont l'IP est autorisée dans cPanel › Autorisation SSH.
 
 set -euo pipefail
 
@@ -64,6 +70,12 @@ echo "▸ Cible      : $CIBLE"
 echo "▸ Destination: $SSH_UTILISATEUR@$SSH_HOTE:$DESTINATION"
 [ -n "$DRY" ] && echo "▸ Mode       : simulation (aucune écriture)"
 echo
+
+# `astro build` ne vérifie pas les types : sans cette étape, une régression de
+# typage part en ligne sans que rien ne bronche. Vaut aussi pour la
+# préproduction — relire un site construit sur du code cassé n'apprend rien.
+echo "▸ Vérification des types…"
+npm run --silent check
 
 if [ "$CIBLE" = "production" ]; then
   # La préproduction est justement faite pour relire les textes provisoires ;
@@ -156,6 +168,26 @@ rsync -rlvz --checksum --delete $DRY \
 echo
 if [ -n "$DRY" ]; then
   echo "✓ Simulation terminée — rien n'a été modifié sur le serveur."
-else
-  echo "✓ Déploiement $CIBLE terminé."
+  exit 0
+fi
+
+echo "✓ Envoi $CIBLE terminé."
+
+# Un envoi qui se termine sans erreur ne prouve pas que le site répond : les
+# règles du .htaccess, elles, ne sont vérifiées par personne. On va voir.
+#
+# En production seulement : la préproduction vit dans un sous-dossier, ses
+# chemins ne sont pas ceux du site et les contrôles n'y voudraient rien dire.
+if [ "$CIBLE" = "production" ]; then
+  echo
+  # L'URL canonique vient du sitemap, donc de `site` dans astro.config.mjs :
+  # une seule source de vérité, rien à tenir à jour ici.
+  URL_SITE=$(grep -o '<loc>[^<]*</loc>' dist/sitemap-0.xml \
+    | head -1 | sed 's|</\?loc>||g' | sed 's|/$||')
+
+  if [ -z "$URL_SITE" ]; then
+    echo "⚠ URL du site introuvable dans dist/sitemap-0.xml : contrôles sautés." >&2
+  else
+    bash "$RACINE/scripts/verifier-en-ligne.sh" "$URL_SITE"
+  fi
 fi
