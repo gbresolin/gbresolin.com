@@ -27,7 +27,11 @@ jobs:
       contents: read
 
     steps:
-      - uses: actions/checkout@v4
+      # Chaque action est fixée par le SHA de son commit, pas par un tag : un
+      # tag peut être déplacé vers un autre code par l'auteur de l'action, ou
+      # par quiconque compromet son compte. Pour monter de version, relever le
+      # SHA du nouveau tag (`gh api repos/<action>/git/ref/tags/<tag>`).
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       # Sans ce contrôle, l'absence d'un secret se manifeste par une erreur de
       # connexion FTP obscure, après avoir tout construit pour rien.
@@ -48,7 +52,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -116,7 +120,9 @@ jobs:
       # de base : il ne voit ni les autres sites du compte, placés hors de
       # cette racine, ni le reste du cPanel.
       - name: Envoi vers o2switch
-        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        # Action tierce qui reçoit le mot de passe FTP : c'est elle surtout
+        # que le SHA protège.
+        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
         with:
           server: ${{ secrets.FTP_HOST }}
           username: ${{ secrets.FTP_USER }}

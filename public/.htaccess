@@ -99,14 +99,18 @@ ErrorDocument 404 /404.html
   # ---------------------------------------------------------------------------
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
-  Header always set X-Frame-Options "SAMEORIGIN"
-  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(), interest-cohort=()"
-  Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+  Header always set X-Frame-Options "DENY"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+  Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
-  # HSTS — à n'activer qu'une fois le HTTPS confirmé stable sur le domaine et
-  # ses sous-domaines. Décommenter après la bascule, pas avant : un HSTS posé
-  # trop tôt est difficile à retirer côté navigateurs.
-  # Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  # HSTS : le navigateur ne tentera plus jamais le HTTP sur ce nom, pendant un
+  # an. Activé en décembre 2026, après quatre mois de HTTPS stable.
+  # Pas d'`includeSubDomains` : mail., webmail., cpanel. dépendent d'o2switch
+  # et non de ce dépôt, et un HSTS se retire mal une fois posé chez les
+  # visiteurs. Ne l'ajouter qu'après avoir vérifié chacun de ces sous-domaines.
+  # `always` couvre aussi les 301 : la redirection gbresolin.com → www le pose
+  # dès la première visite HTTPS sur le domaine nu.
+  Header always set Strict-Transport-Security "max-age=31536000"
 </IfModule>
 
 # -----------------------------------------------------------------------------

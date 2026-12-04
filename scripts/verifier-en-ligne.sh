@@ -161,7 +161,8 @@ verifier_parmi "inventaire FTP non lisible" \
 # laquelle s'appuient les mentions légales.
 ENTETES=$(curl -sSI --max-time "$DELAI" "$BASE/" 2>/dev/null || echo "")
 
-for entete in Content-Security-Policy X-Content-Type-Options Referrer-Policy; do
+for entete in Content-Security-Policy X-Content-Type-Options Referrer-Policy \
+  Strict-Transport-Security; do
   if printf '%s' "$ENTETES" | grep -qi "^$entete:"; then
     printf '  ✓ %-42s %s\n' "en-tête $entete" "présent"
   else
