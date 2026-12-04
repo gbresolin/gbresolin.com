@@ -1,13 +1,12 @@
 name: Mise en production
 
-# Pousser sur `main` met le site en ligne. Le dépôt n'a pas de branche de
-# travail dédiée : les commits arrivent directement ici, et c'est le push qui
-# déploie.
+# En réserve : la production se déploie à la main, par `npm run deploy:prod`
+# (choix de décembre 2026). Ce workflow ne part que du bouton *Run workflow* de
+# l'onglet Actions, et il échoue tant que les secrets FTP ne sont pas
+# renseignés. Pour qu'un push sur `main` déploie de nouveau, rajouter :
+#   push:
+#     branches: [main]
 on:
-  push:
-    branches: [main]
-  # Bouton dans l'onglet Actions, pour rejouer un envoi dont l'échec ne venait
-  # pas du code — une coupure FTP, par exemple.
   workflow_dispatch:
 
 # Deux déploiements simultanés écriraient en même temps l'inventaire des

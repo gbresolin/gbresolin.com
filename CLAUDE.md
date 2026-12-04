@@ -1,7 +1,7 @@
 # gbresolin.com
 
 Portfolio de Grégory Bresolin. Site statique Astro, hébergé chez o2switch,
-déployé par GitHub Actions. Remplace un WordPress mis hors service en 2026.
+déployé par `scripts/deploy.sh`. Remplace un WordPress mis hors service en 2026.
 
 ## Commandes
 
@@ -17,7 +17,8 @@ npm run deploy:prod    # déploie en production, avec confirmation
 bash scripts/verifier-en-ligne.sh https://www.gbresolin.com   # contrôle le site en ligne
 ```
 
-La production part normalement d'un `git push` sur `main` : voir Déploiement.
+Astro 7.4 exige Node ≥ 22.23.4 (installé par nvm). Un push sur `main` ne
+déploie rien : la production part de `npm run deploy:prod`, voir Déploiement.
 
 ## Ajouter ou modifier un projet
 
@@ -52,12 +53,34 @@ Aucun code à toucher pour ajouter un projet.
 
 ## Déploiement
 
-### Automatique : `main` est la branche de production
+### Production : `scripts/deploy.sh`, à la main
 
-Pousser sur `main` déclenche `.github/workflows/deploy.yml` : marqueurs de
-contenu, typage, build, contrôles du build, envoi en FTPS, puis vérification du
-site en ligne. Rien ne part si une étape tombe. Un bouton *Run workflow* dans
-l'onglet Actions permet de rejouer un envoi dont l'échec ne venait pas du code.
+Choix de décembre 2026 : la production se déploie depuis le poste, par
+`npm run deploy:prod`. Le push sur `main` ne déclenche plus rien.
+
+`scripts/deploy.sh` construit le site puis l'envoie en rsync SSH. La
+configuration vit dans `.env.deploy`, non versionné (le dépôt est public) —
+modèle dans `.env.deploy.example`. Il faut être sur une machine dont l'IP est
+autorisée dans cPanel › Autorisation SSH.
+
+La production y demande confirmation, refuse de partir s'il reste des
+`TODO(contenu)` ou si le typage échoue, simule les suppressions avant de les
+appliquer, et vérifie le site en ligne après l'envoi. Le script sert aussi la
+**préproduction**, qu'il est le seul à savoir marquer en `noindex` avec un
+`robots.txt` en `Disallow: /`.
+
+La confirmation se lit au clavier : lancé par `! npm run deploy:prod` depuis
+Claude Code, le script s'arrête en silence à la question, sans rien envoyer.
+
+### En réserve : GitHub Actions, en FTPS
+
+`.github/workflows/deploy.yml` sait faire la même chose sans dépendre de l'IP
+du poste : marqueurs de contenu, typage, build, contrôles du build, envoi en
+FTPS, puis vérification du site en ligne. Il ne se lance plus qu'à la main,
+par le bouton *Run workflow* de l'onglet Actions, et **échoue tant que ses
+secrets ne sont pas renseignés** — ce qui est le cas aujourd'hui. Pour en faire
+de nouveau le chemin de production : créer le compte FTP, renseigner les
+secrets, et remettre le déclencheur `push` sur `main` dans le workflow.
 
 Trois secrets dans *Settings › Secrets and variables › Actions* :
 
@@ -84,20 +107,6 @@ elle-même déployé, d'après un inventaire qu'elle tient côté serveur. Elle 
 donc plus sûre que `--delete` contre l'accident, mais elle laissera indéfiniment
 en place un fichier arrivé par un autre chemin. Le `rsync --delete` du script
 manuel, lui, fait de la destination un miroir exact du build.
-
-### Manuel : `scripts/deploy.sh`
-
-`scripts/deploy.sh` construit le site puis l'envoie en rsync SSH. La
-configuration vit dans `.env.deploy`, non versionné (le dépôt est public) —
-modèle dans `.env.deploy.example`. Il faut être sur une machine dont l'IP est
-autorisée dans cPanel › Autorisation SSH.
-
-Il reste nécessaire pour deux choses : la **préproduction**, qu'il est le seul à
-savoir marquer en `noindex` avec un `robots.txt` en `Disallow: /`, et le
-**secours** quand GitHub est indisponible. La production y demande confirmation,
-refuse de partir s'il reste des `TODO(contenu)` ou si le typage échoue, simule
-les suppressions avant de les appliquer, et vérifie le site en ligne après
-l'envoi.
 
 ### Les contrôles en ligne
 

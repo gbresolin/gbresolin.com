@@ -9,11 +9,10 @@
 # La configuration vit dans .env.deploy, jamais versionné.
 # Voir .env.deploy.example pour le modèle.
 #
-# La production passe normalement par GitHub Actions : pousser sur `main`
-# suffit, et le workflow n'a pas besoin qu'une IP soit en liste blanche. Ce
-# script reste pour deux usages : la préproduction, qu'il est le seul à savoir
-# marquer en noindex, et le secours quand GitHub est indisponible. Il exige
-# alors une machine dont l'IP est autorisée dans cPanel › Autorisation SSH.
+# C'est le chemin de production : un push sur `main` ne déploie rien. Le
+# workflow GitHub Actions reste en réserve, lancé à la main seulement. Ce
+# script exige une machine dont l'IP est autorisée dans cPanel › Autorisation
+# SSH.
 
 set -euo pipefail
 
